@@ -7,7 +7,7 @@
 import json
 import math
 import typing as tp
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 import mne
 import neuralset as ns
@@ -192,8 +192,9 @@ def test_wsd_cooldown(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
         launch.launch(branch, resume_from=checkpoint)
 
 
-def _run_folder(config: dict[str, tp.Any]) -> Path:
-    return Path("/runs") / config["wandb_config"]["name"]
+def _run_folder(config: dict[str, tp.Any]) -> PurePosixPath:
+    # POSIX paths on every OS: the commands are compared to "/runs/..." strings
+    return PurePosixPath("/runs") / config["wandb_config"]["name"]
 
 
 def test_evaluate(monkeypatch: pytest.MonkeyPatch) -> None:
