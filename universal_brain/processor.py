@@ -96,6 +96,18 @@ class Processor:
             x = torch.stack(
                 [self.neuro(event, event.start + s, duration) for s in starts]
             )
+            # a device whose extractor keeps non-finite values (EEG and MEG:
+            # fill_non_finite is None) has them spread over the whole channel by
+            # filtering, and over every token by the encoder
+            non_finite = (~torch.isfinite(x)).any(dim=2).any(dim=0)
+            if non_finite.any():
+                channels = non_finite.nonzero().flatten().tolist()
+                raise ValueError(
+                    f"channels {channels} (in the order of the recording's "
+                    f"{self.neuro.event_types} channels) have non-finite values after "
+                    "preprocessing: drop or repair the NaN or inf values of these "
+                    "channels first"
+                )
             inputs = {"x": x.float()}
             if self.positions is not None:
                 positions = self.positions(event, event.start, duration)
