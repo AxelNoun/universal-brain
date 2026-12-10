@@ -93,6 +93,8 @@ class Processor:
                 starts = [0.0]
             if duration is None:
                 duration = event.duration
+            else:  # the extractor would fill what lies outside the recording with 0
+                self._check_windows(starts, duration, event.duration)
             x = torch.stack(
                 [self.neuro(event, event.start + s, duration) for s in starts]
             )
@@ -101,6 +103,27 @@ class Processor:
                 positions = self.positions(event, event.start, duration)
                 inputs["channel_positions"] = positions.expand(len(x), -1, -1)
         return inputs
+
+    def _check_windows(
+        self, starts: tp.Sequence[float], duration: float, recording: float
+    ) -> None:
+        """Raise if a window, shifted by the extractor's ``offset`` (the hemodynamic
+        delay of fMRI and fNIRS), is not within the ``recording`` seconds."""
+        offset = getattr(self.neuro, "offset", 0.0)
+        frequency = getattr(self.neuro, "frequency", "native")
+        # half a sample of the extractor's output: a window that ends on the last
+        # sample, up to rounding, is within the recording
+        tolerance = 0.5 / frequency if isinstance(frequency, float | int) else 0.0
+        outside = [
+            s
+            for s in starts
+            if s + offset < -tolerance or s + offset + duration > recording + tolerance
+        ]
+        if outside:
+            raise ValueError(
+                f"windows of {duration} s at starts={outside} (offset {offset} s) are "
+                f"outside the recording, which lasts {recording} s"
+            )
 
 
 def load_processor(
