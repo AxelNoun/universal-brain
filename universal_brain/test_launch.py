@@ -722,7 +722,7 @@ def test_neuralbench_yamls_preprocess_as_the_pretraining(device: str) -> None:
 
 def test_overrides_read_exponents_as_floats() -> None:
     items = ["a=1e-3", "b=-3E+6", "c=1.0e-3", "d=[1e-3, 2]", "e={max_lr: 1e-3}"]
-    items += ["f=abc", "g=1e3x", "h=10", "i=e5"]
+    items += ["f=abc", "g=1e3x", "h=10", "i=e5", "j=1_e3", "k=1__e3", "l=1.5_e3"]
     assert config_utils.parse_overrides(items) == {
         "a": 0.001,
         "b": -3e6,
@@ -733,5 +733,8 @@ def test_overrides_read_exponents_as_floats() -> None:
         "g": "1e3x",
         "h": 10,
         "i": "e5",
+        "j": "1_e3",  # not a YAML 1.2 float either
+        "k": "1__e3",
+        "l": "1.5_e3",
     }
     assert yaml.safe_load("1e-3") == "1e-3"  # the safe loader itself is unchanged

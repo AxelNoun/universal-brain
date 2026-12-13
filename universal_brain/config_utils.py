@@ -160,7 +160,8 @@ class _OverrideLoader(yaml.SafeLoader):
 
 _OverrideLoader.add_implicit_resolver(  # copies the resolvers: SafeLoader is unchanged
     "tag:yaml.org,2002:float",
-    re.compile(r"^[-+]?(?:[0-9][0-9_]*(?:\.[0-9_]*)?|\.[0-9_]+)[eE][-+]?[0-9]+$"),
+    # the YAML 1.2 core schema float, with an exponent (and no underscore)
+    re.compile(r"^[-+]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)[eE][-+]?[0-9]+$"),
     list("-+0123456789."),
 )
 
